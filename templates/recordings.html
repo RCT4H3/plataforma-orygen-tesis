@@ -1,0 +1,634 @@
+{% extends "base.html" %}
+
+
+{% block title %}
+ORYGEN - Grabaciones
+{% endblock %}
+
+
+{% block content %}
+
+<h1>Grabaciones</h1>
+
+<p class="page-description">
+    Consulta y reproducción de grabaciones disponibles durante la última hora.
+</p>
+
+{% if cameras %}
+
+<section class="admin-card">
+
+    <div class="camera-selector-container">
+
+        <label for="camera_id">
+            Cámara
+        </label>
+
+        <form
+            method="GET"
+            action="{{ url_for('recordings') }}"
+            class="camera-selector"
+        >
+
+            <select
+                id="camera_id"
+                name="camera_id"
+                onchange="this.form.submit()"
+            >
+
+                {% for camera in cameras %}
+
+                <option
+                    value="{{ camera.id }}"
+                    {% if selected_camera
+                        and camera.id == selected_camera.id %}
+                        selected
+                    {% endif %}
+                >
+                    {{ camera.name }}
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+        </form>
+
+    </div>
+
+</section>
+
+
+{% if play_url %}
+
+<section class="recording-player">
+
+    <div class="recording-player-header">
+
+        <div>
+
+            <h2>
+                Reproducción
+            </h2>
+
+            {% if selected_camera %}
+
+            <p>
+                {{ selected_camera.name }}
+            </p>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <div
+        id="recordingData"
+        data-camera-id="{{ selected_camera.id }}"
+        data-start="{{ selected_start }}"
+        data-duration="{{ selected_duration }}"
+        hidden
+    >
+    </div>
+
+
+    <div class="recording-video-container">
+
+        <video
+            id="recordedVideo"
+            autoplay
+            playsinline
+        >
+
+            <source
+                src="{{ play_url }}"
+                type="video/mp4"
+            >
+
+            Tu navegador no soporta reproducción de video.
+
+        </video>
+
+
+        <div
+            id="videoLoading"
+            class="video-loading hidden"
+        >
+            Cargando grabación...
+        </div>
+
+    </div>
+
+
+    <div class="custom-player-controls">
+
+        <button
+            type="button"
+            id="playPauseButton"
+        >
+            Pausar
+        </button>
+
+
+        <span id="currentTime">
+            00:00
+        </span>
+
+
+        <input
+            id="recordingTimeline"
+            type="range"
+            min="0"
+            max="{{ selected_duration }}"
+            step="1"
+            value="0"
+        >
+
+
+        <span id="totalTime">
+            00:00
+        </span>
+
+    </div>
+
+</section>
+
+{% endif %}
+
+
+
+<section class="admin-card">
+
+    <h2>
+        Períodos disponibles
+    </h2>
+
+
+    {% if recordings %}
+
+    <div class="table-container">
+
+        <table class="users-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>
+                        Inicio
+                    </th>
+
+                    <th>
+                        Duración
+                    </th>
+
+                    <th>
+                        Acción
+                    </th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for recording in recordings %}
+
+                <tr>
+
+                    <td>
+                        {{ recording.display_start }}
+                    </td>
+
+
+                    <td>
+                        {{ recording.display_duration }}
+                    </td>
+
+
+                    <td>
+
+                        <a
+                            class="play-button"
+                            href="{{
+                                url_for(
+                                    'recordings',
+                                    camera_id=selected_camera.id,
+                                    start=recording.start,
+                                    duration=recording.duration
+                                )
+                            }}"
+                        >
+                            Reproducir
+                        </a>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    {% else %}
+
+    <div class="empty-recordings">
+
+        <p>
+            No existen grabaciones disponibles para esta cámara.
+        </p>
+
+    </div>
+
+    {% endif %}
+
+</section>
+
+
+{% else %}
+
+
+<div class="empty-state">
+
+    <h2>
+        No hay cámaras configuradas
+    </h2>
+
+    <p>
+        Agrega una cámara para comenzar a generar grabaciones.
+    </p>
+
+
+    {% if current_user.role == "admin" %}
+
+    <a
+        class="play-button"
+        href="{{ url_for('cameras') }}"
+    >
+        Agregar cámara
+    </a>
+
+    {% endif %}
+
+</div>
+
+{% endif %}
+
+
+{% endblock %}
+
+
+
+{% block scripts %}
+
+{% if play_url %}
+
+<script>
+
+const video =
+    document.getElementById("recordedVideo");
+
+const timeline =
+    document.getElementById("recordingTimeline");
+
+const playPauseButton =
+    document.getElementById("playPauseButton");
+
+const currentTimeLabel =
+    document.getElementById("currentTime");
+
+const totalTimeLabel =
+    document.getElementById("totalTime");
+
+const videoLoading =
+    document.getElementById("videoLoading");
+
+const recordingData =
+    document.getElementById("recordingData");
+
+
+const cameraId =
+    recordingData.dataset.cameraId;
+
+const recordingStart =
+    new Date(
+        recordingData.dataset.start
+    );
+
+const recordingDuration =
+    Number(
+        recordingData.dataset.duration
+    );
+
+
+let currentOffset = 0;
+
+let dragging = false;
+
+
+
+function formatTime(seconds) {
+
+    seconds =
+        Math.max(
+            0,
+            Math.floor(seconds)
+        );
+
+
+    const hours =
+        Math.floor(
+            seconds / 3600
+        );
+
+
+    const minutes =
+        Math.floor(
+            (seconds % 3600) / 60
+        );
+
+
+    const secs =
+        seconds % 60;
+
+
+    if (hours > 0) {
+
+        return (
+            String(hours).padStart(2, "0")
+            + ":"
+            + String(minutes).padStart(2, "0")
+            + ":"
+            + String(secs).padStart(2, "0")
+        );
+
+    }
+
+
+    return (
+        String(minutes).padStart(2, "0")
+        + ":"
+        + String(secs).padStart(2, "0")
+    );
+
+}
+
+
+
+totalTimeLabel.textContent =
+    formatTime(
+        recordingDuration
+    );
+
+
+playPauseButton.addEventListener(
+    "click",
+    () => {
+
+        if (video.paused) {
+
+            video.play()
+                .catch(
+                    error => {
+                        console.log(error);
+                    }
+                );
+
+            playPauseButton.textContent =
+                "Pausar";
+
+        } else {
+
+            video.pause();
+
+            playPauseButton.textContent =
+                "Reproducir";
+
+        }
+
+    }
+);
+
+
+video.addEventListener(
+    "timeupdate",
+    () => {
+
+        if (dragging) {
+            return;
+        }
+
+
+        const position =
+            Math.min(
+                recordingDuration,
+                currentOffset
+                + video.currentTime
+            );
+
+
+        timeline.value =
+            position;
+
+
+        currentTimeLabel.textContent =
+            formatTime(
+                position
+            );
+
+    }
+);
+
+
+timeline.addEventListener(
+    "input",
+    () => {
+
+        dragging = true;
+
+
+        const position =
+            Number(
+                timeline.value
+            );
+
+
+        currentTimeLabel.textContent =
+            formatTime(
+                position
+            );
+
+    }
+);
+
+
+
+
+timeline.addEventListener(
+    "change",
+    () => {
+
+        const newOffset =
+            Number(
+                timeline.value
+            );
+
+
+        currentOffset =
+            newOffset;
+
+
+        const newStart =
+            new Date(
+                recordingStart.getTime()
+                + newOffset * 1000
+            );
+
+
+        const remainingDuration =
+            Math.max(
+                1,
+                recordingDuration
+                - newOffset
+            );
+
+
+        const newUrl =
+            "/recordings/play"
+            + "?camera_id="
+            + encodeURIComponent(
+                cameraId
+            )
+            + "&start="
+            + encodeURIComponent(
+                newStart.toISOString()
+            )
+            + "&duration="
+            + encodeURIComponent(
+                remainingDuration
+            );
+
+        videoLoading.classList.remove(
+            "hidden"
+        );
+
+
+        video.src =
+            newUrl;
+
+
+        video.load();
+
+
+        video.addEventListener(
+            "canplay",
+            function playAfterSeek() {
+
+                video.play()
+                    .catch(
+                        error => {
+                            console.log(error);
+                        }
+                    );
+
+
+                playPauseButton.textContent =
+                    "Pausar";
+
+
+                video.removeEventListener(
+                    "canplay",
+                    playAfterSeek
+                );
+
+            }
+        );
+
+
+        dragging = false;
+
+    }
+);
+
+
+video.addEventListener(
+    "waiting",
+    () => {
+
+        videoLoading.classList.remove(
+            "hidden"
+        );
+
+    }
+);
+
+
+video.addEventListener(
+    "playing",
+    () => {
+
+        videoLoading.classList.add(
+            "hidden"
+        );
+
+    }
+);
+
+
+video.addEventListener(
+    "canplay",
+    () => {
+
+        videoLoading.classList.add(
+            "hidden"
+        );
+
+    }
+);
+
+
+video.addEventListener(
+    "pause",
+    () => {
+
+        playPauseButton.textContent =
+            "Reproducir";
+
+    }
+);
+
+
+video.addEventListener(
+    "play",
+    () => {
+
+        playPauseButton.textContent =
+            "Pausar";
+
+    }
+);
+
+
+video.addEventListener(
+    "ended",
+    () => {
+
+        playPauseButton.textContent =
+            "Reproducir";
+
+    }
+);
+
+</script>
+
+{% endif %}
+
+
+{% endblock %}

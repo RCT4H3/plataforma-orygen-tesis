@@ -1,0 +1,853 @@
+{% extends "base.html" %}
+
+
+{% block title %}
+ORYGEN - Monitoreo
+{% endblock %}
+
+
+{% block content %}
+
+
+<div class="monitoring-header">
+
+    <div>
+
+        <h1>
+            Monitoreo en tiempo real
+        </h1>
+
+        <p class="page-description">
+            Supervisión de cámaras IP registradas en la plataforma.
+        </p>
+
+    </div>
+
+
+    <div
+        id="cameraCount"
+        class="camera-count"
+    >
+        Cargando cámaras...
+    </div>
+
+</div>
+
+
+
+<section
+    id="monitoringControls"
+    class="monitoring-controls"
+>
+
+    <div class="page-size-control">
+
+        <label for="pageSize">
+            Cámaras por página
+        </label>
+
+        <select id="pageSize">
+
+            <option value="1" selected>
+                1
+            </option>
+
+            <option value="4">
+                4
+            </option>
+
+            <option
+                value="9"
+            >
+                9
+            </option>
+
+            <option value="16">
+                16
+            </option>
+
+        </select>
+
+    </div>
+
+
+    <div
+        id="pageSummary"
+        class="page-summary"
+    >
+    </div>
+
+</section>
+
+
+<div
+    id="cameraGrid"
+    class="camera-grid grid-9"
+>
+</div>
+
+
+<div
+    id="emptyCameras"
+    class="empty-state hidden"
+>
+
+    <h2>
+        No hay cámaras registradas
+    </h2>
+
+    <p>
+        La plataforma todavía no dispone de cámaras activas
+        para mostrar en el monitoreo.
+    </p>
+
+
+    {% if current_user.role == "admin" %}
+
+    <a
+        class="play-button"
+        href="{{ url_for('cameras') }}"
+    >
+        Agregar cámara
+    </a>
+
+    {% endif %}
+
+</div>
+
+
+<nav
+    id="pagination"
+    class="pagination"
+    aria-label="Paginación de cámaras"
+>
+</nav>
+
+
+{% endblock %}
+
+
+
+{% block scripts %}
+
+<script>
+
+
+let cameras = [];
+
+let currentPage = 1;
+
+let pageSize = 1;
+
+let previousCameraSignature = "";
+
+const activeReaders = new Map();
+
+
+const cameraGrid =
+    document.getElementById("cameraGrid");
+
+const pagination =
+    document.getElementById("pagination");
+
+const pageSizeSelect =
+    document.getElementById("pageSize");
+
+const emptyCameras =
+    document.getElementById("emptyCameras");
+
+const monitoringControls =
+    document.getElementById("monitoringControls");
+
+const cameraCount =
+    document.getElementById("cameraCount");
+
+const pageSummary =
+    document.getElementById("pageSummary");
+
+
+function closeCurrentPlayers() {
+
+    activeReaders.forEach(
+        reader => {
+
+            try {
+                reader.close();
+            } catch (error) {
+                console.log(error);
+            }
+
+        }
+    );
+
+
+    activeReaders.clear();
+
+    cameraGrid.replaceChildren();
+}
+
+async function startCameraStream(
+    camera,
+    video,
+    statusElement
+) {
+
+    if (
+        camera.status
+        !== "online"
+    ) {
+
+        return;
+    }
+
+
+    try {
+
+        const tokenResponse =
+            await fetch(
+                "/api/cameras/"
+                + camera.id
+                + "/stream-token",
+                {
+                    cache: "no-store"
+                }
+            );
+
+
+        if (!tokenResponse.ok) {
+
+            throw new Error(
+                "No se pudo obtener token."
+            );
+        }
+
+
+        const data =
+            await tokenResponse.json();
+
+
+        const host =
+            window.location.hostname;
+
+
+        const whepUrl =
+            "https://"
+            + host
+            + "/webrtc/"
+            + encodeURIComponent(
+                camera.path_name
+            )
+            + "/whep";
+
+
+        const reader =
+            new MediaMTXWebRTCReader({
+
+                url:
+                    whepUrl,
+
+                token:
+                    data.token,
+
+                onError:
+                    error => {
+
+                        console.error(
+                            error
+                        );
+
+                        statusElement.textContent =
+                            "● Error de reproducción";
+
+                        statusElement.className =
+                            "camera-offline";
+                    },
+
+                onTrack:
+                    event => {
+
+                        video.srcObject =
+                            event.streams[0];
+                    }
+
+            });
+
+
+        activeReaders.set(
+            camera.id,
+            reader
+        );
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        statusElement.textContent =
+            "● No disponible";
+
+        statusElement.className =
+            "camera-offline";
+    }
+}
+
+
+
+function configureGrid() {
+
+    cameraGrid.classList.remove(
+        "grid-1",
+        "grid-4",
+        "grid-9",
+        "grid-16"
+    );
+
+
+    cameraGrid.classList.add(
+        "grid-" + pageSize
+    );
+
+}
+
+
+function createCameraCard(camera) {
+
+    const section =
+        document.createElement(
+            "section"
+        );
+
+
+    section.className =
+        "video-card";
+
+
+
+    const header =
+        document.createElement(
+            "div"
+        );
+
+
+    header.className =
+        "video-header";
+
+
+    const title =
+        document.createElement(
+            "span"
+        );
+
+
+    title.textContent =
+        camera.name;
+
+
+    const status =
+        document.createElement(
+            "span"
+        );
+
+
+    if (camera.status === "online") {
+
+        status.textContent =
+            "● En línea";
+
+        status.className =
+            "camera-online";
+
+    } else if (
+        camera.status === "offline"
+    ) {
+
+        status.textContent =
+            "● Fuera de línea";
+
+        status.className =
+            "camera-offline";
+
+    } else {
+
+        status.textContent =
+            "● Estado desconocido";
+
+        status.className =
+            "camera-offline";
+    }
+
+
+    header.appendChild(
+        title
+    );
+
+    header.appendChild(
+        status
+    );
+
+
+
+    const video =
+        document.createElement(
+            "video"
+        );
+
+
+    video.controls = true;
+
+    video.autoplay = true;
+
+    video.playsInline = true;
+
+    video.muted = false;
+
+
+    section.appendChild(
+        header
+    );
+
+    section.appendChild(
+        video
+    );
+
+
+
+    startCameraStream(
+        camera,
+        video,
+        status
+    );
+
+
+    return section;
+}
+
+
+function getTotalPages() {
+
+    if (cameras.length === 0) {
+        return 0;
+    }
+
+
+    return Math.ceil(
+        cameras.length
+        / pageSize
+    );
+
+}
+
+
+function renderPage() {
+
+    closeCurrentPlayers();
+
+    configureGrid();
+
+
+    const totalPages =
+        getTotalPages();
+
+
+    if (
+        totalPages > 0
+        && currentPage > totalPages
+    ) {
+
+        currentPage =
+            totalPages;
+
+    }
+
+
+    if (cameras.length === 0) {
+
+        currentPage = 1;
+
+        cameraGrid.classList.add(
+            "hidden"
+        );
+
+        pagination.classList.add(
+            "hidden"
+        );
+
+        monitoringControls.classList.add(
+            "hidden"
+        );
+
+        emptyCameras.classList.remove(
+            "hidden"
+        );
+
+
+        cameraCount.textContent =
+            "0 cámaras registradas";
+
+
+        pageSummary.textContent =
+            "";
+
+        return;
+
+    }
+
+
+    cameraGrid.classList.remove(
+        "hidden"
+    );
+
+    pagination.classList.remove(
+        "hidden"
+    );
+
+    monitoringControls.classList.remove(
+        "hidden"
+    );
+
+    emptyCameras.classList.add(
+        "hidden"
+    );
+
+
+    const startIndex =
+        (currentPage - 1)
+        * pageSize;
+
+
+    const endIndex =
+        Math.min(
+            startIndex + pageSize,
+            cameras.length
+        );
+
+
+    const visibleCameras =
+        cameras.slice(
+            startIndex,
+            endIndex
+        );
+
+
+
+    visibleCameras.forEach(
+        camera => {
+
+            const card =
+                createCameraCard(
+                    camera
+                );
+
+
+            cameraGrid.appendChild(
+                card
+            );
+
+        }
+    );
+
+
+    cameraCount.textContent =
+        cameras.length === 1
+            ? "1 cámara registrada"
+            : cameras.length
+              + " cámaras registradas";
+
+
+    pageSummary.textContent =
+        "Mostrando "
+        + (startIndex + 1)
+        + " - "
+        + endIndex
+        + " de "
+        + cameras.length;
+
+
+    renderPagination();
+
+}
+
+
+
+function createPageButton(
+    text,
+    page,
+    disabled = false,
+    active = false
+) {
+
+    const button =
+        document.createElement(
+            "button"
+        );
+
+
+    button.type =
+        "button";
+
+
+    button.textContent =
+        text;
+
+
+    button.className =
+        "pagination-button";
+
+
+    if (active) {
+
+        button.classList.add(
+            "pagination-active"
+        );
+
+    }
+
+
+    button.disabled =
+        disabled;
+
+
+    button.addEventListener(
+        "click",
+        () => {
+
+            if (
+                disabled
+                || page === currentPage
+            ) {
+
+                return;
+
+            }
+
+
+            currentPage =
+                page;
+
+
+            renderPage();
+
+
+            window.scrollTo({
+                top: 0,
+                behavior: "smooth"
+            });
+
+        }
+    );
+
+
+    return button;
+
+}
+
+
+function renderPagination() {
+
+    pagination.replaceChildren();
+
+
+    const totalPages =
+        getTotalPages();
+
+
+    if (totalPages <= 1) {
+
+        return;
+
+    }
+
+
+    /*
+        ANTERIOR
+    */
+
+    pagination.appendChild(
+        createPageButton(
+            "Anterior",
+            currentPage - 1,
+            currentPage === 1
+        )
+    );
+
+
+
+    for (
+        let page = 1;
+        page <= totalPages;
+        page++
+    ) {
+
+        pagination.appendChild(
+            createPageButton(
+                String(page),
+                page,
+                false,
+                page === currentPage
+            )
+        );
+
+    }
+
+    pagination.appendChild(
+        createPageButton(
+            "Siguiente",
+            currentPage + 1,
+            currentPage === totalPages
+        )
+    );
+
+}
+
+
+
+pageSizeSelect.addEventListener(
+    "change",
+    () => {
+
+        pageSize =
+            Number(
+                pageSizeSelect.value
+            );
+
+
+    
+
+        currentPage = 1;
+
+
+        renderPage();
+
+    }
+);
+
+
+async function loadCameras() {
+
+    let newCameras;
+
+    try {
+
+        const response =
+            await fetch(
+                "{{ url_for('api_cameras') }}",
+                {
+                    cache: "no-store"
+                }
+            );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "HTTP "
+                + response.status
+            );
+        }
+
+
+        newCameras =
+            await response.json();
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Error consultando /api/cameras:",
+            error
+        );
+
+
+        cameraCount.textContent =
+            "No fue posible actualizar las cámaras";
+
+
+        return;
+    }
+
+
+    const newSignature =
+        JSON.stringify(
+            newCameras.map(
+                camera => ({
+                    id:
+                        camera.id,
+
+                    name:
+                        camera.name,
+
+                    path_name:
+                        camera.path_name,
+
+                    status:
+                        camera.status
+                })
+            )
+        );
+
+
+    if (
+        newSignature
+        === previousCameraSignature
+    ) {
+
+        return;
+    }
+
+
+    previousCameraSignature =
+        newSignature;
+
+
+    cameras =
+        newCameras;
+
+
+    try {
+
+        renderPage();
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Error renderizando Monitoring:",
+            error
+        );
+
+
+        cameraCount.textContent =
+            "Error al mostrar las cámaras";
+
+    }
+}
+
+
+
+loadCameras();
+
+
+setInterval(
+    loadCameras,
+    5000
+);
+
+
+
+
+window.addEventListener(
+    "beforeunload",
+    () => {
+
+        closeCurrentPlayers();
+
+    }
+);
+
+</script>
+
+
+{% endblock %}

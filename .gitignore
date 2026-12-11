@@ -1,0 +1,43 @@
+# Entorno virtual
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Base de datos generada
+*.db
+*.sqlite
+*.sqlite3
+
+# Grabaciones y evidencias
+recordings/
+evidence/
+
+# Datasets y archivos pesados de entrenamiento
+datasets/
+construction-ppe.zip
+
+# Resultados de entrenamiento
+runs/
+ai/runs/
+
+# Pesos de modelos
+*.pt
+
+# Logs y temporales
+*.log
+*.tmp
+*.bak
+
+# IDE / sistema operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        {% block title %}
+        ORYGEN
+        {% endblock %}
+    </title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}"
+    >
+
+    {% block head %}
+    {% endblock %}
+
+    <script
+        defer
+        src="{{ url_for(
+            'static',
+            filename='js/reader.js'
+        ) }}"
+    ></script>
+
+</head>
+
+
+<body>
+
+
+<header class="topbar">
+
+    <div class="brand">
+
+        <h2>ORYGEN</h2>
+
+        <span>
+            Supervisión Industrial
+        </span>
+
+    </div>
+
+
+    {% if current_user.is_authenticated %}
+
+    <nav class="user-section">
+
+        <a
+            href="{{ url_for('monitoring') }}"
+            class="{% if request.endpoint == 'monitoring' %}nav-active{% endif %}"
+        >
+            Monitoreo
+        </a>
+
+
+        <a
+            href="{{ url_for('recordings') }}"
+            class="{% if request.endpoint == 'recordings' %}nav-active{% endif %}"
+        >
+            Grabaciones
+        </a>
+
+
+        {% if current_user.role in ["admin", "operator"] %}
+
+        <a
+            href="{{ url_for('alerts') }}"
+            class="{{
+                'active'
+                if request.endpoint == 'alerts'
+                else ''
+            }}"
+        >
+            Alertas
+        </a>
+
+        {% endif %}
+
+
+        {% if current_user.role == "admin" %}
+
+        <a
+            href="{{ url_for('cameras') }}"
+            class="{% if request.endpoint == 'cameras' %}nav-active{% endif %}"
+        >
+            Cámaras
+        </a>
+
+
+        <a
+            href="{{ url_for('users') }}"
+            class="{% if request.endpoint == 'users' %}nav-active{% endif %}"
+        >
+            Usuarios
+        </a>
+
+        
+
+        {% endif %}
+
+
+        <span class="navbar-user">
+
+            {{ current_user.username }}
+            ({{ current_user.role }})
+
+        </span>
+
+
+        <a href="{{ url_for('logout') }}">
+            Cerrar sesión
+        </a>
+
+    </nav>
+
+    {% endif %}
+
+</header>
+
+
+<main class="dashboard">
+
+
+    {% with messages = get_flashed_messages() %}
+
+        {% if messages %}
+
+            {% for message in messages %}
+
+                <div class="message">
+                    {{ message }}
+                </div>
+
+            {% endfor %}
+
+        {% endif %}
+
+    {% endwith %}
+
+
+    {% block content %}
+    {% endblock %}
+
+
+</main>
+
+
+{% block scripts %}
+{% endblock %}
+
+
+</body>
+
+</html>

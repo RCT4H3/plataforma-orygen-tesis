@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+
+{% block title %}
+ORYGEN - Usuarios
+{% endblock %}
+
+
+{% block content %}
+
+
+<h1>
+    Administración de usuarios
+</h1>
+
+<p class="page-description">
+    Gestión de cuentas y permisos de acceso.
+</p>
+
+
+<main class="dashboard">
+
+    <section class="admin-card">
+
+        <h2>Crear usuario</h2>
+
+        <form
+            method="POST"
+            action="{{ url_for('create_user') }}"
+            class="create-user-form"
+        >
+
+            <input
+                type="text"
+                name="username"
+                placeholder="Usuario"
+                required
+            >
+
+            <input
+                type="password"
+                name="password"
+                placeholder="Contraseña"
+                minlength="8"
+                required
+            >
+
+            <select
+                name="role"
+                required
+            >
+
+                <option value="viewer">
+                    Viewer
+                </option>
+
+                <option value="operator">
+                    Operator
+                </option>
+
+                <option value="admin">
+                    Admin
+                </option>
+
+            </select>
+
+            <button type="submit">
+                Crear usuario
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- LISTA -->
+
+    <section class="admin-card">
+
+        <h2>Usuarios registrados</h2>
+
+        <div class="table-container">
+
+            <table class="users-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th>ID</th>
+                        <th>Usuario</th>
+                        <th>Rol</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for user in users %}
+
+                    <tr>
+
+                        <td>
+                            {{ user.id }}
+                        </td>
+
+                        <td>
+                            {{ user.username }}
+                        </td>
+
+
+                        <!-- ROL -->
+
+                        <td>
+
+                            {% if user.id|string == current_user.id %}
+
+                                {{ user.role }}
+
+                            {% else %}
+
+                                <form
+                                    method="POST"
+                                    action="{{ url_for(
+                                        'change_role',
+                                        user_id=user.id
+                                    ) }}"
+                                >
+
+                                    <select
+                                        name="role"
+                                        onchange="this.form.submit()"
+                                    >
+
+                                        <option
+                                            value="viewer"
+                                            {% if user.role == 'viewer' %}
+                                                selected
+                                            {% endif %}
+                                        >
+                                            Viewer
+                                        </option>
+
+                                        <option
+                                            value="operator"
+                                            {% if user.role == 'operator' %}
+                                                selected
+                                            {% endif %}
+                                        >
+                                            Operator
+                                        </option>
+
+                                        <option
+                                            value="admin"
+                                            {% if user.role == 'admin' %}
+                                                selected
+                                            {% endif %}
+                                        >
+                                            Admin
+                                        </option>
+
+                                    </select>
+
+                                </form>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- ESTADO -->
+
+                        <td>
+
+                            {% if user.active %}
+
+                                <span class="status-active">
+                                    Activo
+                                </span>
+
+                            {% else %}
+
+                                <span class="status-disabled">
+                                    Deshabilitado
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- ACCIONES -->
+
+                        <td>
+
+                            <div class="actions">
+
+                                {% if user.id|string != current_user.id %}
+
+                                <form
+                                    method="POST"
+                                    action="{{ url_for(
+                                        'toggle_user',
+                                        user_id=user.id
+                                    ) }}"
+                                >
+
+                                    {% if user.active %}
+
+                                        <button
+                                            type="submit"
+                                            class="secondary-button"
+                                        >
+                                            Deshabilitar
+                                        </button>
+
+                                    {% else %}
+
+                                        <button
+                                            type="submit"
+                                            class="secondary-button"
+                                        >
+                                            Habilitar
+                                        </button>
+
+                                    {% endif %}
+
+                                </form>
+
+                                {% endif %}
+
+
+                                <form
+                                    method="POST"
+                                    action="{{ url_for(
+                                        'change_password',
+                                        user_id=user.id
+                                    ) }}"
+                                    class="password-form"
+                                >
+
+                                    <input
+                                        type="password"
+                                        name="password"
+                                        placeholder="Nueva contraseña"
+                                        minlength="8"
+                                        required
+                                    >
+
+                                    <button type="submit">
+                                        Cambiar
+                                    </button>
+
+                                </form>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</main>
+
+{% endblock %}

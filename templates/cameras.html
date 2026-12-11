@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+
+
+{% block title %}
+ORYGEN - Cámaras
+{% endblock %}
+
+
+{% block content %}
+
+
+<h1>
+    Administración de cámaras
+</h1>
+
+<p class="page-description">
+    Registra y administra las cámaras
+    utilizadas por la plataforma.
+</p>
+
+
+<main class="dashboard">
+
+    <section class="admin-card">
+
+        <h2>Agregar cámara</h2>
+
+
+        <form
+            method="POST"
+            action="{{ url_for(
+                'create_camera'
+            ) }}"
+            class="camera-form"
+        >
+
+            <input
+                name="name"
+                placeholder="Nombre"
+                required
+            >
+
+            <input
+                name="ip_address"
+                placeholder="Dirección IP"
+                required
+            >
+
+            <input
+                name="rtsp_port"
+                type="number"
+                value="554"
+                required
+            >
+
+            <input
+                name="rtsp_path"
+                placeholder="/stream1"
+                required
+            >
+
+            <input
+                name="username"
+                placeholder="Usuario RTSP"
+            >
+
+            <input
+                name="password"
+                type="password"
+                placeholder="Contraseña RTSP"
+            >
+
+            <button type="submit">
+                Agregar cámara
+            </button>
+
+        </form>
+
+    </section>
+
+
+
+    <section class="admin-card">
+
+        <h2>Cámaras registradas</h2>
+
+
+        {% if cameras %}
+
+        <table class="users-table">
+
+            <thead>
+
+                <tr>
+                    <th>Nombre</th>
+                    <th>IP</th>
+                    <th>Ruta</th>
+                    <th>Estado</th>
+                    <th>Acción</th>
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+            {% for camera in cameras %}
+
+                <tr>
+
+                    <td>
+                        {{ camera.name }}
+                    </td>
+
+                    <td>
+                        {{ camera.ip_address }}
+                    </td>
+
+                    <td>
+                        {{ camera.rtsp_path }}
+                    </td>
+
+                    <td>
+
+                        {% if camera.status == "online" %}
+
+                            <span class="status-active">
+                                ● En línea
+                            </span>
+
+                        {% elif camera.status == "offline" %}
+
+                            <span class="status-error">
+                                ● Fuera de línea
+                            </span>
+
+                        {% elif camera.status == "disabled" %}
+
+                            <span>
+                                Deshabilitada
+                            </span>
+
+                        {% else %}
+
+                            <span>
+                                Estado desconocido
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+
+                    <td>
+
+                        <div class="actions">
+
+                            <form
+                                method="POST"
+                                action="{{ url_for(
+                                    'test_camera',
+                                    camera_id=camera.id
+                                ) }}"
+                            >
+                                <button
+                                    type="submit"
+                                    class="action-button"
+                                >
+                                    Probar
+                                </button>
+                            </form>
+
+
+                            <a
+                                class="action-button"
+                                href="{{ url_for(
+                                    'edit_camera',
+                                    camera_id=camera.id
+                                ) }}"
+                            >
+                                Editar
+                            </a>
+
+
+                            <form
+                                method="POST"
+                                action="{{ url_for(
+                                    'toggle_camera',
+                                    camera_id=camera.id
+                                ) }}"
+                            >
+                                <button
+                                    type="submit"
+                                    class="action-button"
+                                >
+                                    {% if camera.active %}
+                                        Deshabilitar
+                                    {% else %}
+                                        Habilitar
+                                    {% endif %}
+                                </button>
+                            </form>
+
+
+                            <form
+                                method="POST"
+                                action="{{ url_for(
+                                    'delete_camera',
+                                    camera_id=camera.id
+                                ) }}"
+                                onsubmit="
+                                    return confirm(
+                                        '¿Eliminar esta cámara?'
+                                    );
+                                "
+                            >
+                                <button
+                                    type="submit"
+                                    class="action-button action-danger"
+                                >
+                                    Eliminar
+                                </button>
+                            </form>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+            </tbody>
+
+        </table>
+
+        {% else %}
+
+            <div class="empty-state">
+
+                <h3>
+                    No hay cámaras registradas
+                </h3>
+
+                <p>
+                    Agrega una cámara para
+                    comenzar el monitoreo.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+</main>
+{% endblock %}

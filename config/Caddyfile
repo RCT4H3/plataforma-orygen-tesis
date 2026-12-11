@@ -1,0 +1,14 @@
+localhost {
+
+    handle_path /webrtc/* {
+
+        reverse_proxy 127.0.0.1:8889 {
+            header_down Location ^/ /webrtc/
+        }
+    }
+
+    handle {
+
+        reverse_proxy 127.0.0.1:5000
+    }
+}

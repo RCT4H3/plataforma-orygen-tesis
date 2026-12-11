@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+
+{% block title %}
+ORYGEN - Editar cámara
+{% endblock %}
+
+
+{% block content %}
+
+
+<div class="page-header">
+
+    <div>
+
+        <h1>
+            Editar cámara
+        </h1>
+
+        <p class="page-description">
+            Modifica los parámetros de conexión de la cámara.
+        </p>
+
+    </div>
+
+</div>
+
+
+<section class="admin-card">
+
+    <form
+        method="POST"
+        action="{{ url_for(
+            'edit_camera',
+            camera_id=camera.id
+        ) }}"
+        class="camera-form"
+    >
+
+
+        <!-- NOMBRE -->
+
+        <div class="form-group">
+
+            <label for="name">
+                Nombre
+            </label>
+
+            <input
+                id="name"
+                name="name"
+                type="text"
+                value="{{ camera.name }}"
+                required
+            >
+
+        </div>
+
+
+        <!-- IP -->
+
+        <div class="form-group">
+
+            <label for="ip_address">
+                Dirección IP
+            </label>
+
+            <input
+                id="ip_address"
+                name="ip_address"
+                type="text"
+                value="{{ camera.ip_address }}"
+                required
+            >
+
+        </div>
+
+
+        <!-- PUERTO -->
+
+        <div class="form-group">
+
+            <label for="rtsp_port">
+                Puerto RTSP
+            </label>
+
+            <input
+                id="rtsp_port"
+                name="rtsp_port"
+                type="number"
+                min="1"
+                max="65535"
+                value="{{ camera.rtsp_port }}"
+                required
+            >
+
+        </div>
+
+
+        <!-- RUTA -->
+
+        <div class="form-group">
+
+            <label for="rtsp_path">
+                Ruta RTSP
+            </label>
+
+            <input
+                id="rtsp_path"
+                name="rtsp_path"
+                type="text"
+                value="{{ camera.rtsp_path }}"
+                placeholder="/stream1"
+                required
+            >
+
+        </div>
+
+
+        <!-- USUARIO -->
+
+        <div class="form-group">
+
+            <label for="username">
+                Usuario RTSP
+            </label>
+
+            <input
+                id="username"
+                name="username"
+                type="text"
+                value="{{ camera.username or '' }}"
+                autocomplete="off"
+            >
+
+        </div>
+
+
+        <!-- CONTRASEÑA -->
+
+        <div class="form-group">
+
+            <label for="password">
+                Nueva contraseña RTSP
+            </label>
+
+            <input
+                id="password"
+                name="password"
+                type="password"
+                placeholder="Dejar vacío para conservar la actual"
+                autocomplete="new-password"
+            >
+
+            <small class="form-help">
+                Si no deseas cambiar la contraseña,
+                deja este campo vacío.
+            </small>
+
+        </div>
+
+
+        <!-- PATH INTERNO -->
+
+        <div class="form-group">
+
+            <label>
+                Identificador interno
+            </label>
+
+            <input
+                type="text"
+                value="{{ camera.path_name }}"
+                disabled
+            >
+
+            <small class="form-help">
+                Este identificador es administrado automáticamente
+                por ORYGEN y no se modifica al editar la cámara.
+            </small>
+
+        </div>
+
+
+        <!-- ESTADO -->
+
+        <div class="form-group">
+
+            <label>
+                Estado administrativo
+            </label>
+
+            <div class="camera-edit-status">
+
+                {% if camera.active %}
+
+                    <span class="status-active">
+                        ● Activa
+                    </span>
+
+                {% else %}
+
+                    <span class="status-disabled">
+                        ● Deshabilitada
+                    </span>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+
+        <!-- ACCIONES -->
+
+        <div class="form-actions">
+
+            <a
+                href="{{ url_for('cameras') }}"
+                class="action-button"
+            >
+                Cancelar
+            </a>
+
+
+            <button
+                type="submit"
+                class="action-button action-primary"
+            >
+                Guardar cambios
+            </button>
+
+        </div>
+
+
+    </form>
+
+</section>
+
+
+{% endblock %}

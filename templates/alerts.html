@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+
+{% block title %}
+ORYGEN - Alertas
+{% endblock %}
+
+
+{% block content %}
+
+<div class="page-header">
+
+    <div>
+
+        <h1>
+            Historial de alertas
+        </h1>
+
+        <p class="page-description">
+            Incumplimientos de EPP detectados
+            automáticamente por ORYGEN.
+        </p>
+
+    </div>
+
+</div>
+
+
+<section class="admin-card">
+
+    {% if alerts %}
+
+    <div class="table-wrapper">
+
+        <table class="admin-table">
+
+            <thead>
+
+                <tr>
+                    <th>Fecha y hora</th>
+                    <th>Cámara</th>
+                    <th>Persona</th>
+                    <th>Evento</th>
+                    <th>Confianza</th>
+                    <th>Acciones</th>
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for alert in alerts %}
+
+                <tr>
+
+                    <td>
+                        {{ alert.display_detected_at }}
+                    </td>
+
+                    <td>
+                        {{ alert.camera_name }}
+                    </td>
+
+                    <td>
+                        Track {{ alert.track_id }}
+                    </td>
+
+                    <td>
+
+                        {% if
+                            alert.event_type
+                            == "NO_HELMET"
+                        %}
+
+                            Sin casco
+
+                        {% elif
+                            alert.event_type
+                            == "NO_VEST"
+                        %}
+
+                            Sin chaleco
+
+                        {% else %}
+
+                            {{ alert.event_type }}
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {% if
+                            alert.confidence
+                            is not none
+                        %}
+
+                            {{
+                                "%.0f"|format(
+                                    alert.confidence
+                                    * 100
+                                )
+                            }} %
+
+                        {% else %}
+
+                            -
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        <div class="actions">
+
+                            {% if
+                                alert.snapshot_path
+                            %}
+
+                            <a
+                                class="action-button"
+                                href="{{ url_for(
+                                    'alert_evidence',
+                                    filename=
+                                        alert.snapshot_path
+                                ) }}"
+                                target="_blank"
+                            >
+                                Ver evidencia
+                            </a>
+
+                            {% endif %}
+
+
+                            <a
+                                class="action-button"
+                                href="{{ url_for(
+                                    'alert_recording',
+                                    alert_id=
+                                        alert.id
+                                ) }}"
+                            >
+                                Ver grabación
+                            </a>
+
+                            <form
+                                method="POST"
+                                action="{{ url_for(
+                                    'delete_alert',
+                                    alert_id=alert.id
+                                ) }}"
+                                onsubmit="
+                                    return confirm(
+                                        '¿Eliminar esta alerta y su evidencia? Esta acción no se puede deshacer.'
+                                    );
+                                "
+                                style="display: inline;"
+                            >
+
+                                <button
+                                    type="submit"
+                                    class="
+                                        action-button
+                                        action-danger
+                                    "
+                                >
+                                    Eliminar
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    {% else %}
+
+        <div class="empty-state">
+
+            <h2>
+                No hay alertas
+            </h2>
+
+            <p>
+                Todavía no se han registrado
+                incumplimientos de EPP.
+            </p>
+
+        </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

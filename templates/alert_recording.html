@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+
+{% block title %}
+ORYGEN - Grabación de alerta
+{% endblock %}
+
+
+{% block content %}
+
+<div class="page-header">
+
+    <div>
+
+        <h1>
+            Grabación del incidente
+        </h1>
+
+        <p class="page-description">
+
+            Cámara:
+            <strong>
+                {{ alert.camera_name }}
+            </strong>
+
+            · Evento:
+
+            <strong>
+
+                {% if
+                    alert.event_type
+                    == "NO_HELMET"
+                %}
+
+                    Sin casco
+
+                {% elif
+                    alert.event_type
+                    == "NO_VEST"
+                %}
+
+                    Sin chaleco
+
+                {% else %}
+
+                    {{ alert.event_type }}
+
+                {% endif %}
+
+            </strong>
+
+        </p>
+
+    </div>
+
+</div>
+
+
+<section class="admin-card">
+
+    <div
+        class="incident-video-container"
+    >
+
+        <video
+            id="incident-video"
+            controls
+            autoplay
+            playsinline
+        >
+
+            <source
+                src="{{ playback_url }}"
+                type="video/mp4"
+            >
+
+            Tu navegador no soporta
+            reproducción de video.
+
+        </video>
+
+    </div>
+
+
+    <div class="incident-info">
+
+        <p>
+            <strong>
+                Alerta registrada:
+            </strong>
+
+            {{ display_detected_at }}
+        </p>
+
+
+        <p>
+            <strong>
+                Persona:
+            </strong>
+
+            Track
+            {{ alert.track_id }}
+        </p>
+
+
+        <p>
+
+            <strong>
+                Confianza:
+            </strong>
+
+            {% if
+                alert.confidence
+                is not none
+            %}
+
+                {{
+                    "%.0f"|format(
+                        alert.confidence
+                        * 100
+                    )
+                }} %
+
+            {% else %}
+
+                -
+
+            {% endif %}
+
+        </p>
+
+
+        <p>
+            Se muestran aproximadamente
+            10 segundos previos y
+            20 segundos posteriores
+            al momento de la alerta.
+        </p>
+
+    </div>
+
+
+    <div class="actions">
+
+        {% if alert.snapshot_path %}
+
+        <a
+            class="action-button"
+            href="{{ url_for(
+                'alert_evidence',
+                filename=
+                    alert.snapshot_path
+            ) }}"
+            target="_blank"
+        >
+            Ver evidencia IA
+        </a>
+
+        {% endif %}
+
+
+        <a
+            class="action-button"
+            href="{{ url_for(
+                'alerts'
+            ) }}"
+        >
+            Volver a alertas
+        </a>
+
+    </div>
+
+</section>
+
+{% endblock %}
